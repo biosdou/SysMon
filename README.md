@@ -24,12 +24,16 @@ pythonw sysmon_widget.py
 
 ## 打包 exe
 
+推荐 **onedir** 模式（启动快、不受临时目录限制）：
+
 ```bash
 pip install pyinstaller
-pyinstaller --onefile --noconsole --name SysMon --icon sysmon.ico sysmon_widget.py
+pyinstaller --onedir --noconsole --name SysMon --icon sysmon.ico sysmon_widget.py
 ```
 
-生成的 `dist/SysMon.exe` 双击即用，无需 Python 环境。
+生成的 `dist/SysMon/SysMon.exe` 双击即用，无需 Python 环境（整个文件夹一起分发）。
+
+如需单文件版可改用 `--onefile`，但部分环境（受限临时目录/杀毒软件拦截）下可能无法解包运行。
 
 ## 技术栈
 

@@ -1,5 +1,8 @@
 build/
+build*/
 dist/
+dist2/
 *.spec
 __pycache__/
 sysmon_config.json
+*.zip

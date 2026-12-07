@@ -468,16 +468,48 @@ class SysMonApp:
         return img
 
     def _start_tray(self):
-        import pystray
-        from pystray import Menu, MenuItem
+        try:
+            import pystray
+            from pystray import Menu, MenuItem
+        except ImportError:
+            return
+
+        # pystray 的 win32 后端在创建托盘窗口后会调用
+        # ChangeWindowMessageFilterEx, 在打包 exe / 受限令牌照常场景下
+        # 可能抛 WinError 5 (拒绝访问)。该调用只影响 explorer 重启后
+        # 重新收到 WM_TASKBARCREATED, 失败可安全忽略。
+        try:
+            from pystray import _win32 as _p32
+            _orig = _p32.win32.ChangeWindowMessageFilterEx
+
+            def _safe(*args, **kwargs):
+                try:
+                    return _orig(*args, **kwargs)
+                except OSError:
+                    return None
+
+            _p32.win32.ChangeWindowMessageFilterEx = _safe
+        except Exception:
+            pass
+
         menu = Menu(
             MenuItem("显示/隐藏面板",
                      lambda: self._actions.put("toggle"), default=True),
             MenuItem("退出", lambda: self._actions.put("quit")),
         )
-        self._tray = pystray.Icon("SysMon", self._tray_icon_image(),
-                                  "SysMon 系统监视", menu)
-        threading.Thread(target=self._tray.run, daemon=True).start()
+
+        def run():
+            for attempt in range(3):
+                try:
+                    icon = pystray.Icon("SysMon", self._tray_icon_image(),
+                                        "SysMon 系统监视", menu)
+                    self._tray = icon
+                    icon.run()
+                    return
+                except Exception:
+                    time.sleep(1 + attempt)
+
+        threading.Thread(target=run, daemon=True).start()
 
     def _poll_actions(self):
         """托盘线程通过队列与 Tk 主线程通信"""
